@@ -1,0 +1,333 @@
+{
+  "info": {
+    "_postman_id": "a7f3c9e2-4b1d-4e8a-9c5b-2f6d8e1a3c4b",
+    "name": "Restful-Booker API QA Suite",
+    "description": "Colección automatizada de pruebas de API (CRUD + Autenticación) sobre Restful-Booker para validación de contratos JSON, códigos HTTP y tiempos de respuesta.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://restful-booker.herokuapp.com",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Create Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code es 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Tiempo de respuesta menor a 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "pm.test('Estructura JSON válida y contiene token no vacío', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "    pm.expect(jsonData).to.have.property('token').that.is.a('string').and.is.not.empty;",
+              "    pm.collectionVariables.set('authToken', jsonData.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth"
+          ]
+        },
+        "description": "Genera un token de autenticación y lo almacena en la variable de colección authToken."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Create Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code es 200 o 201', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test('Tiempo de respuesta menor a 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "pm.test('Estructura JSON de reserva creada es válida y guarda bookingid', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "    pm.expect(jsonData).to.have.property('bookingid').that.is.a('number');",
+              "    pm.expect(jsonData).to.have.property('booking').that.is.an('object');",
+              "    pm.expect(jsonData.booking).to.include.all.keys(",
+              "        'firstname', 'lastname', 'totalprice', 'depositpaid', 'bookingdates', 'additionalneeds'",
+              "    );",
+              "    pm.expect(jsonData.booking.bookingdates).to.include.all.keys('checkin', 'checkout');",
+              "    pm.expect(jsonData.booking.firstname).to.eql('Sofia');",
+              "    pm.expect(jsonData.booking.lastname).to.eql('Ramirez');",
+              "    pm.collectionVariables.set('bookingId', String(jsonData.bookingid));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"firstname\": \"Sofia\",\n    \"lastname\": \"Ramirez\",\n    \"totalprice\": 250,\n    \"depositpaid\": true,\n    \"bookingdates\": {\n        \"checkin\": \"2025-06-10\",\n        \"checkout\": \"2025-06-15\"\n    },\n    \"additionalneeds\": \"Breakfast\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking"
+          ]
+        },
+        "description": "Crea una nueva reserva y guarda el bookingid generado en la variable de colección bookingId."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code es 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Tiempo de respuesta menor a 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "pm.test('Estructura JSON y datos coinciden con la reserva creada', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "    pm.expect(jsonData).to.include.all.keys(",
+              "        'firstname', 'lastname', 'totalprice', 'depositpaid', 'bookingdates', 'additionalneeds'",
+              "    );",
+              "    pm.expect(jsonData.firstname).to.eql('Sofia');",
+              "    pm.expect(jsonData.lastname).to.eql('Ramirez');",
+              "    pm.expect(jsonData.totalprice).to.be.a('number').and.eql(250);",
+              "    pm.expect(jsonData.depositpaid).to.be.a('boolean').and.eql(true);",
+              "    pm.expect(jsonData.bookingdates).to.eql({",
+              "        checkin: '2025-06-10',",
+              "        checkout: '2025-06-15'",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{bookingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingId}}"
+          ]
+        },
+        "description": "Consulta el detalle de la reserva previamente creada usando bookingId."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Update Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code es 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Tiempo de respuesta menor a 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "pm.test('Estructura JSON refleja los cambios actualizados', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('object');",
+              "    pm.expect(jsonData).to.include.all.keys(",
+              "        'firstname', 'lastname', 'totalprice', 'depositpaid', 'bookingdates', 'additionalneeds'",
+              "    );",
+              "    pm.expect(jsonData.firstname).to.eql('Sofia');",
+              "    pm.expect(jsonData.lastname).to.eql('Ramirez-Gomez');",
+              "    pm.expect(jsonData.totalprice).to.eql(320);",
+              "    pm.expect(jsonData.depositpaid).to.eql(false);",
+              "    pm.expect(jsonData.additionalneeds).to.eql('Late Checkout');",
+              "    pm.expect(jsonData.bookingdates).to.eql({",
+              "        checkin: '2025-06-12',",
+              "        checkout: '2025-06-18'",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{authToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"firstname\": \"Sofia\",\n    \"lastname\": \"Ramirez-Gomez\",\n    \"totalprice\": 320,\n    \"depositpaid\": false,\n    \"bookingdates\": {\n        \"checkin\": \"2025-06-12\",\n        \"checkout\": \"2025-06-18\"\n    },\n    \"additionalneeds\": \"Late Checkout\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{bookingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingId}}"
+          ]
+        },
+        "description": "Actualiza completamente la reserva autenticándose mediante la cookie token={{authToken}}."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Delete Booking",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code es 201 Created o 200 OK', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test('Tiempo de respuesta menor a 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});",
+              "",
+              "pm.test('Respuesta confirma eliminación sin payload JSON de error', function () {",
+              "    const bodyText = pm.response.text();",
+              "    pm.expect(bodyText).to.be.a('string').and.eql('Created');",
+              "    pm.collectionVariables.unset('bookingId');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{authToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{bookingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "booking",
+            "{{bookingId}}"
+          ]
+        },
+        "description": "Elimina la reserva creada utilizando el token de sesión almacenado."
+      },
+      "response": []
+    }
+  ]
+}
